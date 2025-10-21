@@ -997,7 +997,8 @@ def loadobj2to3(filename=None, filestring=None, recursionlimit=None):
             recursionlimit = 1000 # Better to die here than hit Python's recursion limit
 
         def recursion_warning(count, obj1, obj2):
-            output = 'Warning, internal recursion depth exceeded, aborting: depth=%s, %s -> %s' % (count, type(obj1), type(obj2))
+            """Generate a warning message when recursion limit is exceeded during object substitution"""
+            output = f"Warning: Recursion limit exceeded (level {count}) during object substitution. Objects: {type(obj1)} and {type(obj2)}. Skipping further recursion to avoid stack overflow."
             return output
 
         recursionlevel += 1
