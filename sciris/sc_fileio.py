@@ -476,7 +476,7 @@ class Blobject(object):
 
 
 
-class Spreadsheet(Blobject):
+class Spreadsheet():
     '''
     A class for reading and writing Excel files in binary format.No disk IO needs
     to happen to manipulate the spreadsheets with openpyexcel (or xlrd or pandas).
