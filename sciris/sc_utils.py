@@ -201,7 +201,7 @@ __all__ += ['prepr', 'pr', 'indent', 'sigfig', 'printarr', 'printdata', 'printva
 __all__ += ['slacknotification', 'printtologfile', 'colorize', 'heading']
 
 def printv(string, thisverbose=1, verbose=2, newline=True, indent=True):
-    '''
+    """
     Optionally print a message and automatically indent. The idea is that
     a global or shared "verbose" variable is defined, which is passed to
     subfunctions, determining how much detail to print out.
@@ -220,13 +220,15 @@ def printv(string, thisverbose=1, verbose=2, newline=True, indent=True):
         printv('This is timestep %i' % i, 4, verbose)
 
     Version: 2016jan30
-    '''
-    if thisverbose>4 or verbose>4: print('Warning, verbosity should be from 0-4 (this message: %i; current: %i)' % (thisverbose, verbose))
-    if verbose>=thisverbose: # Only print if sufficiently verbose
-        indents = '  '*thisverbose*bool(indent) # Create automatic indenting
-        if newline: print(indents+flexstr(string)) # Actually print
-        else: print(indents+flexstr(string)), # Actually print
-    return None
+    """
+    if thisverbose <= verbose:
+        output = ""
+        if indent:
+            output += "  "
+        output += str(string)
+        if newline:
+            output += "\n"
+        print(output, end="")
 
 
 def blank(n=3):
