@@ -169,12 +169,6 @@ def savezip(filename=None, filelist=None, folder=None, basename=True, verbose=Tr
     ''' Create a zip file from the supplied lst of files '''
     fullpath = makefilepath(filename=filename, folder=folder, sanitize=True)
     filelist = ut.promotetolist(filelist)
-    with ZipFile(fullpath, 'w') as zf: # Create the zip file
-        for thisfile in filelist:
-            thispath = makefilepath(filename=thisfile, abspath=False)
-            if basename: thisname = os.path.basename(thispath)
-            else:        thisname = thispath
-            zf.write(thispath, thisname)
     if verbose: print('Zip file saved to "%s"' % fullpath)
     return fullpath
 
