@@ -1114,8 +1114,8 @@ else:
     _UniversalPicklingError = pickle.PicklingError
 
 def pickleMethod(method):
-    if six.PY3: return (unpickleMethod, (method.__name__,         method.__self__, method.__self__.__class__))
-    else:       return (unpickleMethod, (method.im_func.__name__, method.im_self,  method.im_class))
+    """TODO: Implement this function"""
+    pass
 
 def _methodFunction(classObject, methodName):
     methodObject = getattr(classObject, methodName)
