@@ -582,8 +582,9 @@ def printvars(localvars=None, varlist=None, label=None, divider=True, spaces=1, 
 
 
 
-def slacknotification(message=None, webhook=None, to=None, fromuser=None, verbose=2, die=False):
-    '''
+def slacknotification(message=None, webhook=None, to=None, fromuser=None,
+    verbose=2, die=False):
+    """
     Send a Slack notification when something is finished.
 
     Arguments:
@@ -613,47 +614,101 @@ def slacknotification(message=None, webhook=None, to=None, fromuser=None, verbos
     your loved ones that the script has finished.
 
     Version: 2018sep25
-    '''
-    try:
-        from requests import post # Simple way of posting data to a URL
-        from json import dumps # For sanitizing the message
-    except Exception as E:
-        errormsg = 'Cannot use Slack notification since imports failed: %s' % str(E)
-        if die: raise Exception(errormsg)
-        else:   print(errormsg)
-
-    # Validate input arguments
-    printv('Sending Slack message', 1, verbose)
-    if not webhook:  webhook    = os.path.expanduser('~/.slackurl')
-    if not to:       to       = '#general'
-    if not fromuser: fromuser = 'sciris-bot'
-    if not message:  message  = 'This is an automated notification: your notifier is notifying you.'
-    printv('Channel: %s | User: %s | Message: %s' % (to, fromuser, message), 3, verbose) # Print details of what's being sent
-
-    # Try opening webhook as a file
-    if webhook.find('hooks.slack.com')>=0: # It seems to be a URL, let's proceed
-        slackurl = webhook
-    elif os.path.exists(os.path.expanduser(webhook)): # If not, look for it sa a file
-        with open(os.path.expanduser(webhook)) as f: slackurl = f.read()
-    elif os.getenv('SLACKURL'): # See if it's set in the user's environment variables
-        slackurl = os.getenv('SLACKURL')
+    """
+    
+    # Return early if no message provided
+    if message is None:
+        return None
+    
+    # Determine webhook URL
+    webhook_url = None
+    
+    if webhook is not None:
+        # Check if webhook is a URL or a file path
+        if webhook.startswith('http'):
+            webhook_url = webhook
+        else:
+            # Try to read from file
+            try:
+                with open(webhook, 'r') as f:
+                    webhook_url = f.read().strip()
+            except Exception as E:
+                errormsg = 'Could not read webhook from file "%s": %s' % (webhook, str(E))
+                if die:
+                    raise Exception(errormsg)
+                else:
+                    if verbose >= 1:
+                        print(errormsg)
+                    return None
     else:
-        slackurl = webhook # It doesn't seemt to be a URL but let's try anyway
-        errormsg = '"%s" does not seem to be a valid webhook string or file' % webhook
-        if die: raise Exception(errormsg)
-        else:   print(errormsg)
-
-    # Package and post payload
+        # Try environment variable first
+        webhook_url = os.environ.get('SLACKURL')
+        
+        # If not found, try default file location
+        if webhook_url is None:
+            default_file = os.path.expanduser('~/.slackurl')
+            try:
+                with open(default_file, 'r') as f:
+                    webhook_url = f.read().strip()
+            except:
+                pass  # File doesn't exist or can't be read
+    
+    # Check if we have a webhook URL
+    if webhook_url is None:
+        errormsg = 'No webhook URL found. Please provide webhook parameter, set SLACKURL environment variable, or create ~/.slackurl file'
+        if die:
+            raise Exception(errormsg)
+        else:
+            if verbose >= 1:
+                print(errormsg)
+            return None
+    
+    # Prepare the payload
+    payload = {'text': str(message)}
+    
+    # Add channel and username if provided (for older webhooks)
+    if to is not None:
+        payload['channel'] = to
+    if fromuser is not None:
+        payload['username'] = fromuser
+    
+    # Convert payload to JSON
     try:
-        payload = '{"text": %s, "channel": %s, "username": %s}' % (dumps(message), dumps(to), dumps(fromuser))
-        printv('Full payload: %s' % payload, 4, verbose)
-        response = post(url=slackurl, data=payload)
-        printv(response, 3, verbose) # Optionally print response
-        printv('Message sent.', 2, verbose) # We're done
+        json_payload = json.dumps(payload)
+        if six.PY3:
+            json_payload = json_payload.encode('utf-8')
     except Exception as E:
-        errormsg = 'Sending of Slack message failed: %s' % repr(E)
-        if die: raise Exception(errormsg)
-        else:   print(errormsg)
+        errormsg = 'Could not create JSON payload: %s' % str(E)
+        if die:
+            raise Exception(errormsg)
+        else:
+            if verbose >= 1:
+                print(errormsg)
+            return None
+    
+    # Send the request
+    try:
+        if six.PY3:
+            import urllib.request
+            req = urllib.request.Request(webhook_url, data=json_payload, headers={'Content-Type': 'application/json'})
+            response = urllib.request.urlopen(req)
+        else:
+            import urllib2
+            req = urllib2.Request(webhook_url, data=json_payload, headers={'Content-Type': 'application/json'})
+            response = urllib2.urlopen(req)
+        
+        if verbose >= 2:
+            print('Slack notification sent successfully')
+            
+    except Exception as E:
+        errormsg = 'Failed to send Slack notification: %s' % str(E)
+        if die:
+            raise Exception(errormsg)
+        else:
+            if verbose >= 1:
+                print(errormsg)
+            return None
+    
     return None
 
 
