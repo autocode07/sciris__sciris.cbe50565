@@ -832,7 +832,6 @@ class Failed(object):
         return output
 
     def showfailures(self, verbose=True, tostring=False):
-        output = ''
         for f,failure in self.failure_info.enumvals():
             output += '\nFailure %s of %s:\n' % (f+1, len(self.failure_info))
             output += 'Module: %s\n' % failure['module']
@@ -847,6 +846,7 @@ class Failed(object):
         else:
             print(output)
             return None
+        output = ''
 
 
 class Empty(object):
